@@ -1,75 +1,73 @@
-import 'package:hive/hive.dart';
+import 'package:cardabase/feature/settings/get_it.dart';
+import 'package:cardabase/feature/settings/model.dart';
 import 'package:haptic_feedback/haptic_feedback.dart';
 
 class VibrationProvider {
+  const VibrationProvider({
+    required this.settingsBox,
+  });
 
-  static final _bbox = Hive.box('settingsBox');
+  final SettingsBox settingsBox;
 
-  static bool get vibrate => _bbox.get('setVibration', defaultValue: true);
-
-  static void toggleVibration() {
-    _bbox.put('setVibration', !vibrate);
-  }
-
-  static void vibrateSelection() async {
+  Future<void> vibrateSelection() async {
     final canVibrate = await Haptics.canVibrate();
-    if (canVibrate && _bbox.get('setVibration', defaultValue: true) == true) {
+    if (canVibrate && settingsBox.value.vibrateOnDifferentActions) {
       await Haptics.vibrate(HapticsType.selection);
     }
   }
 
-  static void vibrateError() async {
+  Future<void> vibrateError() async {
     final canVibrate = await Haptics.canVibrate();
-    if (canVibrate && _bbox.get('setVibration', defaultValue: true) == true) {
+    if (canVibrate && settingsBox.value.vibrateOnDifferentActions) {
       await Haptics.vibrate(HapticsType.error);
     }
   }
 
-  static void vibrateSuccess() async {
+  Future<void> vibrateSuccess() async {
     final canVibrate = await Haptics.canVibrate();
-    if (canVibrate && _bbox.get('setVibration', defaultValue: true) == true) {
+    if (canVibrate && settingsBox.value.vibrateOnDifferentActions) {
       await Haptics.vibrate(HapticsType.success);
     }
   }
 
-  static void vibrateWarning() async {
+  Future<void> vibrateWarning() async {
     final canVibrate = await Haptics.canVibrate();
-    if (canVibrate && _bbox.get('setVibration', defaultValue: true) == true) {
+    if (canVibrate && settingsBox.value.vibrateOnDifferentActions) {
       await Haptics.vibrate(HapticsType.warning);
     }
   }
 
-  static void vibrateHeavy() async {
+  Future<void> vibrateHeavy() async {
     final canVibrate = await Haptics.canVibrate();
-    if (canVibrate && _bbox.get('setVibration', defaultValue: true) == true) {
+    if (canVibrate && settingsBox.value.vibrateOnDifferentActions) {
       await Haptics.vibrate(HapticsType.heavy);
     }
   }
 
-  static void vibrateMedium() async {
+  Future<void> vibrateMedium() async {
     final canVibrate = await Haptics.canVibrate();
-    if (canVibrate && _bbox.get('setVibration', defaultValue: true) == true) {
+    if (canVibrate && settingsBox.value.vibrateOnDifferentActions) {
       await Haptics.vibrate(HapticsType.medium);
     }
   }
 
-  static void vibrateLight() async {
+  Future<void> vibrateLight() async {
     final canVibrate = await Haptics.canVibrate();
-    if (canVibrate && _bbox.get('setVibration', defaultValue: true) == true) {
+    if (canVibrate && settingsBox.value.vibrateOnDifferentActions) {
       await Haptics.vibrate(HapticsType.light);
     }
   }
 
-  static void vibrateRigid() async {
+  Future<void> vibrateRigid() async {
     final canVibrate = await Haptics.canVibrate();
-    if (canVibrate && _bbox.get('setVibration', defaultValue: true) == true) {
+    if (canVibrate && settingsBox.value.vibrateOnDifferentActions) {
       await Haptics.vibrate(HapticsType.rigid);
     }
   }
 
-  static void vibrateSoft() async {
+  Future<void> vibrateSoft() async {
     final canVibrate = await Haptics.canVibrate();
-    if (canVibrate && _bbox.get('setVibration', defaultValue: true) == true) {
+    if (canVibrate && settingsBox.value.vibrateOnDifferentActions) {
       await Haptics.vibrate(HapticsType.soft);
     }
   }

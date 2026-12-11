@@ -1,1 +1,1 @@
-All your loyalty cards at one place.
+Lightweight digital wallet to securely scan, store, and manage loyalty cards offline.

@@ -1,5 +1,92 @@
 LATEST CHANGELOG:
 
+30.11.2026
+1.10.4:
+- Fixed tags and changelog clipping through top app bar (thanks @mallniya),
+- Added support for PDF417 barcode type (thanks @julieginest, @mallniya),
+- Added Card ID as secondary card identification (the first and previous Card ID is now Barcode Value, no action needed on your end. Only when creating a card, you will now fill in the Barcode Value instead, and if your card has ID, you can also fill that in (most cards do not have them, so just leave it empty)).
+- Added a scroll handle to Barcode Type selection (thanks @mallniya),
+- Fixed changelog height on welcome screen,
+- Updated libraries.
+
+26.11.2026
+1.10.3:
+- Added variable resolution for the pictures to make them sharper (resolution stays the same, thanks @Zokii0),
+- Fixed temporary pictures being stored (thanks @pm0pm),
+- Fixed hardcoded user 0 exports (my bad, I thought it is default for each user, thanks @chris968).
+
+28.10.2026
+1.10.2:
+- Fixed and improved the color picker bug (thanks @pm0pm),
+- Fixed other bugs.
+
+24.10.2026
+1.10.1:
+- Improved card cropping ability when taking pictures (thanks @Zokii0),
+- Fixed camera bugs and improved performance (thanks @Zokii0).
+
+05.10.2026
+1.10.0:
+- Added advanced textures option in settings - this adds blur to some widgets,
+- Redesigned password screen,
+- Redesigned camera screen for taking card pictures (thanks @Andrew15-5),
+- Backup and Restore dialogs are now merged into 1 page, giving it more space,
+- Fixed alignment issues on card pictures,
+- Search bar was redesigned for better user experience,
+- Sorting and filtering was moved next to the search field,
+- Fixed a bug with Predictive Back Gesture blocking the app's biometric auth (thanks @Landstalker32X),
+- Buttons in settings can now vibrate,
+- Notes were redesigned,
+- When taking a picture of a card, now you can add a text or an image to the photo, making it even more personal (thanks @TheRealRWJ),
+- Added a proper homescreen widget preview in Android widget picker,
+- Homescreen quick actions were fixed,
+- Debug builds can be installed side-by-side with the release builds,
+- other bug fixes and under-the-hood improvements.
+
+09.08.2026
+1.9.0:
+- You can now set a password for the app,
+- Sorting by tags is now prettier,
+- You can now search for cards by name, just click on the "Cardabase" title on home screen,
+- Fixed a bug with Predictive Back Gesture,
+- The back button is now on the left side by default with the ability to place it on the right side,
+- Tags can now be recommended from the cards you already have (if you have cards but not their tags),
+- Added a banner for Keep Android Open,
+- Added a support button in settings,
+- You now do not need a Card ID or it's type to save a card,
+- Points are now off by default and can be turned on (just edit the card and tick the Use Points checkbox),
+- other bug fixes I forgot about.
+
+28.06.2026
+1.8.2:
+- Fixed a bug (JNI Pub) for F-Droid reproducible builds system (this is an optional update).
+
+25.06.2026
+1.8.1:
+- Fixed a bug for F-Droid build and release (this is an optional update).
+
+19.06.2026:
+1.8.0:
+- Overhauled and improved storage system (thanks Wim),
+- Custom sorting system has been improved (thanks Wim),
+- Sorting cards by name can now ignore accents and can be case insensitive,
+- Card layout on homescreen has been improved,
+- Added bottom padding for users with 3-button system navigation (overlapping issues),
+- You can now set Card effects for front page of the cards (can be heavy on performance),
+- If you have a password set up, you can now authenticate using fingerprint (only if you decide to enable this option),
+- Tags page got a little overhaul,
+- Exporting your Cardabase now means you can export a whole setup (cards, settings, images) in one .cdb file,
+- Importing your Cardabase now means you can import the whole setup from the .cdb file, also you can just click on the file and open it with Cardabase in any file Explorer,
+- Deleting your Cardabase now has it's own Danger Zone to make it more visible,
+- Added Terms of Service,
+- You can now anonymously report a bug, this will only gather text you write and sends it directly into Discord issues channel (please be kind and don't misuse this feature),
+- App Info page got overhauled, added app information such as version, build number, signature and installation info,
+- Buttons for Card Type and Card Color were redesigned to match the design of other input fields,
+- You can now add points to different cards, either by manually entering, clicking or holding side buttons,
+- Taking pictures of you cards is now much easier and better, also with buttons redesign,
+- Redesigned app icon to match the app's font and texts in README and for F-Droid store,
+- Fixed some bugs.
+
 29.12.2025:
 1.7.0:
 - App now supports pictures of your cards - simply go to Others tab and add a picture, either by making one or picking one from your Gallery,
@@ -7,9 +94,9 @@ LATEST CHANGELOG:
 - Card pictures are available for you by the sides of the card, so when looking at the barcode of the card, just swipe left for back picture and right for front picture,
 - Photos and barcodes have preview screen, so you can see what they look like better (mainly for barcodes if the reader has troubles),
 - App now supports full dark theme for OLED screens,
-- Setting tiles are now slimmer, the details are hidde and can be shown by holding on the setting tile,
+- Setting tiles are now slimmer, the details are hidden and can be shown by holding on the setting tile,
 - You can now export your Cardabase into clipboard and paste/send/save it however you like,
-- App bar (the top bar of the page) at the Homepage and Settings hide when you scroll down and show up when you scroll up,
+- App bar (the top bar of the page) at the Homepage and Settings hides when you scroll downwards and shows up when you scroll upwards,
 - You can now duplicate your cards (was removed somehow, my fault),
 - App now supports app shortcuts, so when you hold the icon, a menu pops up with different options (if you have an idea what to put there, let me know),
 - Fixed a bug where auto updates could be turned on without entering a password (if one was set up).
@@ -24,11 +111,11 @@ LATEST CHANGELOG:
 
 02.11.2025:
 1.6.1:
-- Fixed a bug where the name of the card would not be visible due to card's colour being too light,
+- Fixed a bug where the name of the card would not be visible due to card's color being too light,
 - Small improvements and bug fixes.
 
 19.10.2025:
-1.6.0::
+1.6.0:
 - You can now add notes to your cards,
 - There are now auto backups meaning you can turn it on and set a duration how often you want the app to back up your cards automatically,
 - Small improvements and bug fixes.
@@ -58,7 +145,7 @@ LATEST CHANGELOG:
 - Cards can now be sorted by name and date,
 - Introducing tags: Tags are Strings that categorize your cards however you like,
 - Welcome back screen with a quick summary what was changed,
-- Info page with information about app; this also serves a update check,
+- Info page with information about app; this also serves as a update check,
 - You can now switch into using system font of your phone instead of Cardabase font pack (xirod + Roboto),
 - When creating a card, you can now select an image to automatically apply its data and barcode type,
 - New page transitions,
@@ -113,9 +200,9 @@ LATEST CHANGELOG:
 08.01.2025:
 1.2.0:
 - You can now save any of barcode type, not just EAN 13 (any of those that are available),
-- When creating a new card, the CANCEL button was removed and SAVE button was moved to the center, it's wider and sits on top (you can scroll and it will stay on the bottom),
+- When creating a new card, the CANCEL button was removed and SAVE button was moved to the center, it's wider and sits on top (you can scroll down, and it will stay on the bottom),
 - Switching theme is now smooth and does not require app restart,
-- Now you can secure your cards with a password - set up one, check the box when creating a password and you are done (if you no longer want to reset the password, you can do that),
+- Now you can secure your cards with a password - set up one, check the box when creating a password, and you are done (if you no longer want to reset the password, you can do that),
 - NOTE: If you forget the password, there is no possibility of removing it. You will have to reset the data of the entire app.
 - App icon was changed,
 - App screenshots were updated,

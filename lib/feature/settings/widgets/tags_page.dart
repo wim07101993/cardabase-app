@@ -1,0 +1,211 @@
+import 'package:cardabase/feature/cards/loyalty_card.dart';
+import 'package:cardabase/feature/settings/editable_model.dart';
+import 'package:cardabase/feature/settings/get_it.dart';
+import 'package:cardabase/feature/settings/model.dart';
+import 'package:cardabase/feature/settings/widgets/add_tag_dialog.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_bounceable/flutter_bounceable.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:get_it/get_it.dart';
+
+import '../../../util/widgets/cdb_app_bar_sliver.dart';
+import '../../../util/widgets/custom_snack_bar.dart';
+import '../../../util/widgets/blur_wrapper.dart';
+
+class TagsPage extends StatefulWidget {
+  const TagsPage({super.key});
+
+  @override
+  State<TagsPage> createState() => _TagsPageState();
+}
+
+class _TagsPageState extends State<TagsPage> {
+  final _settingsBox = GetIt.I<SettingsBox>();
+  final _cardsBox = GetIt.I<LoyaltyCardsBox>();
+  final _settings = EditableSettings.fromValue(const Settings.defaultValue());
+
+  @override
+  void initState() {
+    super.initState();
+    _settings.loadValue(_settingsBox.value);
+  }
+
+  @override
+  void dispose() {
+    _settings.dispose();
+    super.dispose();
+  }
+
+  Future<void> showAddDialog(BuildContext context) async {
+    final newTag = await showDialog<String>(
+      context: context,
+      builder: (context) => AddTagDialog(
+        existingTags: _settings.tags.value,
+      ),
+    );
+    if (!mounted || newTag == null) {
+      return;
+    }
+
+    _addTag(newTag);
+  }
+
+  void _addTag(String tag) {
+    if (_settings.tags.contains(tag)) {
+      showCustomSnackBar(context, 'Tag already exists!', false);
+      return;
+    }
+
+    _settings.tags.add(tag);
+    _settingsBox.save(_settings.seal());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      backgroundColor: theme.colorScheme.surface,
+      body: ValueListenableBuilder(
+        valueListenable: _settings.tags,
+        builder: (context, tags, _) {
+          final tagsFromCards = _cardsBox.values
+              .expand((card) => card.tags)
+              .toSet()
+              .difference(tags.toSet());
+
+          return CustomScrollView(
+            physics: const BouncingScrollPhysics(
+              decelerationRate: ScrollDecelerationRate.fast,
+            ),
+            slivers: [
+              CdbAppBarSliver(
+                title: 'Tags',
+                onBackPressed: () => Navigator.pop(context),
+              ),
+              if (tagsFromCards.isNotEmpty) ...[
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 5),
+                    child: Text(
+                      'Tags from Cards:',
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: theme.colorScheme.inverseSurface,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 0,
+                      children: tagsFromCards.map((tag) {
+                        return FilledButton(
+                          onPressed: () => _addTag(tag),
+                          child: Text(tag),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ),
+                const SliverToBoxAdapter(child: SizedBox(height: 10)),
+              ],
+              if (tags.isEmpty)
+                const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Text(
+                      'No tags added',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                )
+              else ...[
+                SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) => _tag(theme, index),
+                    childCount: tags.length,
+                  ),
+                ),
+                const SliverToBoxAdapter(child: SizedBox(height: 100)),
+              ],
+            ],
+          );
+        },
+      ),
+      floatingActionButton: Bounceable(
+        onTap: () {},
+        child: SizedBox(
+          height: 70,
+          width: 70,
+          child: BlurWrapper(
+            useBlur: _settings.theme.advancedTextures.value,
+            isCircle: false,
+            borderRadius: BorderRadius.circular(20),
+            blurSigma: 10,
+            child: FittedBox(
+              child: FloatingActionButton(
+                elevation: 0.0,
+                enableFeedback: true,
+                tooltip: 'Add a tag',
+                onPressed: () => showAddDialog(context),
+                backgroundColor: _settings.theme.advancedTextures.value
+                    ? theme.colorScheme.primaryContainer.withValues(alpha: .5)
+                    : null,
+                child: const Icon(Icons.add),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tag(ThemeData theme, int tagIndex) {
+    return Slidable(
+      startActionPane: ActionPane(
+        motion: const ScrollMotion(),
+        children: [
+          SlidableAction(
+            icon: Icons.delete,
+            backgroundColor: Colors.red,
+            onPressed: (context) {
+              _settings.tags.removeAt(tagIndex);
+              _settingsBox.save(_settings.seal());
+            },
+          ),
+        ],
+      ),
+      endActionPane: ActionPane(
+        motion: const ScrollMotion(),
+        children: [
+          SlidableAction(
+            icon: Icons.delete,
+            backgroundColor: Colors.red,
+            onPressed: (context) {
+              _settings.tags.removeAt(tagIndex);
+              _settingsBox.save(_settings.seal());
+            },
+          ),
+        ],
+      ),
+      child: ListTile(
+        title: Text(
+          _settings.tags[tagIndex],
+          style: theme.textTheme.bodyLarge?.copyWith(
+            color: theme.colorScheme.inverseSurface,
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        leading: Icon(Icons.label, color: theme.colorScheme.secondary),
+      ),
+    );
+  }
+}

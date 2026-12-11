@@ -31,6 +31,7 @@ if (keystorePropertiesFile.exists()) {
 android {
     namespace "com.georgeyt9769.cardabase"
     testNamespace "com.georgeyt9769.cardabase.test"
+    compileSdk = 37
     compileSdkVersion flutter.compileSdkVersion
     ndkVersion "29.0.13846066"
 
@@ -64,7 +65,7 @@ android {
     defaultConfig {
         applicationId "com.georgeyt9769.cardabase"
         minSdkVersion 25
-        targetSdkVersion 36
+        targetSdkVersion 37
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
         multiDexEnabled true
@@ -80,6 +81,15 @@ android {
         }
 
     buildTypes {
+        debug {
+            // a debug build -- which is what `flutter run` and the integration
+            // tests install -- gets an application id of its own, so it lands
+            // next to the Cardabase which is already on the phone instead of
+            // replacing it.
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-debug"
+        }
+
         release {
             minifyEnabled true
             shrinkResources true
@@ -102,6 +112,7 @@ flutter {
 dependencies {
     implementation 'com.android.support:multidex:2.0.1'
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
+    implementation 'com.google.zxing:core:3.5.4'
 }
 
 ext.abiCodes = ["x86_64": 1, "armeabi-v7a": 2, "arm64-v8a": 3]

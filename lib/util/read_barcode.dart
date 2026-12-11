@@ -1,11 +1,19 @@
 import 'dart:io';
-import 'package:cardabase/util/vibration_provider.dart';
-import 'package:flutter/material.dart';
-import 'package:qr_code_scanner_plus/qr_code_scanner_plus.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:zxing2/qrcode.dart';
 import 'dart:typed_data';
+
+import 'package:cardabase/util/vibration_provider.dart';
+import 'package:cardabase/util/widgets/blur_wrapper.dart';
+import 'package:cardabase/util/widgets/custom_snack_bar.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:get_it/get_it.dart';
+import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:image/image.dart' as img;
+import 'package:image_picker/image_picker.dart';
+import 'package:qr_code_scanner_plus/qr_code_scanner_plus.dart';
+import 'package:zxing2/qrcode.dart';
+
+import '../feature/settings/get_it.dart';
+import '../feature/settings/model.dart';
 
 class QRBarReader extends StatefulWidget {
   const QRBarReader({super.key});
@@ -18,6 +26,7 @@ class _QRBarReaderState extends State<QRBarReader> {
   Barcode? result;
   QRViewController? controller;
   final GlobalKey qrKey = GlobalKey(debugLabel: 'QR');
+  bool _isFlashOn = false;
 
   bool _permissionDeniedShown = false;
 
@@ -38,65 +47,150 @@ class _QRBarReaderState extends State<QRBarReader> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-        body: Column(
+    final theme = Theme.of(context);
+    return ValueListenableBuilder(
+      valueListenable: GetIt.I<SettingsBox>().listenable(),
+      builder: (context, box, _) {
+        final settings = box.value;
+        final advancedTextures = settings.theme.advancedTextures;
+        final rightBackButton = settings.theme.rightBackButton;
+        final backButton = Padding(
+          padding: const EdgeInsets.fromLTRB(5, 5, 5, 0),
+          child: BlurWrapper(
+            useBlur: advancedTextures,
+            isCircle: true,
+            blurSigma: 10,
+            child: Container(
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface.withValues(alpha: .4),
+                shape: BoxShape.circle,
+              ),
+              child: IconButton(
+                style: ButtonStyle(
+                  iconSize: const WidgetStatePropertyAll(24),
+                  iconColor: WidgetStatePropertyAll(
+                    theme.colorScheme.inverseSurface,
+                  ),
+                ),
+                icon: const Icon(Icons.arrow_back_ios_new),
+                onPressed: () {
+                  controller?.pauseCamera();
+                  Navigator.of(context).pop();
+                },
+              ),
+            ),
+          ),
+        );
+
+        return Scaffold(
+          extendBodyBehindAppBar: true,
+          appBar: AppBar(
+            automaticallyImplyLeading: false,
+            forceMaterialTransparency: true,
+            leading: !rightBackButton ? backButton : null,
+            actions: [
+              if (rightBackButton) backButton,
+            ],
+            //flexibleSpace: advancedTextures ? const BlurAppBarBackground() : null,
+          ),
+          body: Column(
             children: <Widget>[
               Expanded(flex: 4, child: _buildQrView(context)),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  Container(
-                    margin: const EdgeInsets.all(10),
-                    child: IconButton(
-                      style: ButtonStyle(iconSize: WidgetStatePropertyAll(30), iconColor: WidgetStatePropertyAll(Theme.of(context).colorScheme.inverseSurface)),
-                      icon: const Icon(Icons.cameraswitch),
-                      onPressed: () async {
-                        await controller?.flipCamera();
-                        if (mounted) setState(() {});
-                      },
+            ],
+          ),
+          floatingActionButtonLocation:
+              FloatingActionButtonLocation.centerFloat,
+          floatingActionButton: Padding(
+            padding: const EdgeInsets.symmetric(
+              vertical: 10,
+            ),
+            child: BlurWrapper(
+              useBlur: advancedTextures,
+              borderRadius: BorderRadius.circular(20),
+              blurSigma: 10,
+              child: Container(
+                //margin: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  color: theme.colorScheme.surface.withValues(alpha: .4),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    Container(
+                      margin: const EdgeInsets.all(10),
+                      child: IconButton(
+                        style: ButtonStyle(
+                          iconSize: const WidgetStatePropertyAll(30),
+                          iconColor: WidgetStatePropertyAll(
+                            theme.colorScheme.inverseSurface,
+                          ),
+                        ),
+                        icon: const Icon(
+                          Icons.cameraswitch,
+                          size: 30,
+                        ),
+                        onPressed: () async {
+                          await controller?.flipCamera();
+                          if (mounted) setState(() {});
+                        },
+                      ),
                     ),
-                  ),
-                  Container(
-                    margin: const EdgeInsets.all(10),
-                    child: IconButton(
-                      style: ButtonStyle(iconSize: WidgetStatePropertyAll(30), iconColor: WidgetStatePropertyAll(Theme.of(context).colorScheme.inverseSurface)),
-                      icon: const Icon(Icons.flash_on),
-                      onPressed: () async {
-                        await controller?.toggleFlash();
-                        if (mounted) setState(() {});
-                      },
+                    Container(
+                      margin: const EdgeInsets.all(10),
+                      child: IconButton(
+                        style: ButtonStyle(
+                          iconSize: const WidgetStatePropertyAll(30),
+                          iconColor: WidgetStatePropertyAll(
+                            theme.colorScheme.inverseSurface,
+                          ),
+                        ),
+                        icon: Icon(
+                          _isFlashOn
+                              ? Icons.flash_on
+                              : Icons.flash_off,
+                          size: 30,
+                        ),
+                        onPressed: () async {
+                          await controller?.toggleFlash();
+                          setState(() {
+                            _isFlashOn = !_isFlashOn;
+                          });
+                          if (mounted) setState(() {});
+                        },
+                      ),
                     ),
-                  ),
-                  Container(
-                    margin: const EdgeInsets.all(10),
-                    child: IconButton(
-                      style: ButtonStyle(iconSize: WidgetStatePropertyAll(30), iconColor: WidgetStatePropertyAll(Theme.of(context).colorScheme.inverseSurface)),
-                      icon: const Icon(Icons.photo),
-                      onPressed: _pickImage,
+                    Container(
+                      margin: const EdgeInsets.all(10),
+                      child: IconButton(
+                        style: ButtonStyle(
+                          iconSize: const WidgetStatePropertyAll(30),
+                          iconColor: WidgetStatePropertyAll(
+                            theme.colorScheme.inverseSurface,
+                          ),
+                        ),
+                        icon: const Icon(
+                          Icons.photo,
+                          size: 30,
+                        ),
+                        onPressed: _pickImage,
+                      ),
                     ),
-                  ),
-                  Container(
-                    margin: const EdgeInsets.all(10),
-                    child: IconButton(
-                      style: ButtonStyle(iconSize: WidgetStatePropertyAll(30), iconColor: WidgetStatePropertyAll(Theme.of(context).colorScheme.inverseSurface)),
-                      icon: const Icon(Icons.arrow_back_ios_new),
-                      onPressed: () {
-                        controller?.pauseCamera();
-                        Navigator.of(context).pop();
-                      },
-                    ),
-                  ),
-                ],
-              )
-            ]
-        )
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
   Widget _buildQrView(BuildContext context) {
-    var scanArea = (MediaQuery.of(context).size.width < 400 ||
-        MediaQuery.of(context).size.height < 400)
-        ? 200.0
+    final scanArea = (MediaQuery.of(context).size.width < 400 ||
+            MediaQuery.of(context).size.height < 400)
+        ? 250.0
         : 400.0;
     return QRView(
       key: qrKey,
@@ -104,8 +198,8 @@ class _QRBarReaderState extends State<QRBarReader> {
       overlay: QrScannerOverlayShape(
         borderColor: const Color(0xFF1960A5),
         borderRadius: 10,
-        borderLength: 30,
-        borderWidth: 10,
+        borderLength: 50,
+        borderWidth: 12,
         cutOutSize: scanArea,
       ),
       onPermissionSet: (ctrl, p) => _onPermissionSet(context, ctrl, p),
@@ -131,8 +225,8 @@ class _QRBarReaderState extends State<QRBarReader> {
 
       if (mounted) {
         Navigator.pop(context, {
-          "code": result?.code,
-          "format": result?.format.toString(),
+          'code': result?.code,
+          'format': result?.format.toString(),
         });
       }
     });
@@ -142,20 +236,19 @@ class _QRBarReaderState extends State<QRBarReader> {
     try {
       final image = img.decodeImage(Uint8List.fromList(bytes));
       if (image != null) {
-        LuminanceSource source = RGBLuminanceSource(
+        final LuminanceSource source = RGBLuminanceSource(
           image.width,
           image.height,
           image
               .convert(numChannels: 4)
-              .getBytes(
-              order: img.ChannelOrder.abgr)
+              .getBytes(order: img.ChannelOrder.abgr)
               .buffer
               .asInt32List(),
         );
 
-        var bitmap = BinaryBitmap(GlobalHistogramBinarizer(source));
-        var reader = QRCodeReader();
-        var result = reader.decode(bitmap);
+        final bitmap = BinaryBitmap(GlobalHistogramBinarizer(source));
+        final reader = QRCodeReader();
+        final result = reader.decode(bitmap);
         return result.text;
       } else {
         return null;
@@ -165,8 +258,9 @@ class _QRBarReaderState extends State<QRBarReader> {
     }
   }
 
-  void _pickImage () async {
-    final imageFile = await ImagePicker().pickImage(source: ImageSource.gallery);
+  Future<void> _pickImage() async {
+    final imageFile =
+        await ImagePicker().pickImage(source: ImageSource.gallery);
     if (imageFile == null) return;
 
     final bytes = await imageFile.readAsBytes();
@@ -178,94 +272,32 @@ class _QRBarReaderState extends State<QRBarReader> {
 
     if (decodedResult != null) {
       Navigator.pop(context, {
-        "code": decodedResult,
-        "format": "QR_CODE",
+        'code': decodedResult,
+        'format': 'QR_CODE',
       });
     } else {
-      VibrationProvider.vibrateError();
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-            content: const Row(
-              children: [
-                Icon(Icons.error, size: 15, color: Colors.white),
-                SizedBox(width: 10),
-                Text(
-                  'Error!',
-                  style: TextStyle(
-                    fontSize: 18,
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-            duration: const Duration(milliseconds: 3000),
-            padding: const EdgeInsets.all(5.0),
-            margin: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-            behavior: SnackBarBehavior.floating,
-            dismissDirection: DismissDirection.vertical,
-            backgroundColor: const Color.fromARGB(255, 237, 67, 55),
-          )
-      );
+      GetIt.I<VibrationProvider>().vibrateError();
+      showCustomSnackBar(context, 'Error', false);
     }
   }
 
   void _onPermissionSet(BuildContext context, QRViewController ctrl, bool p) {
     if (!p) {
       if (!_permissionDeniedShown) {
-        VibrationProvider.vibrateError();
+        GetIt.I<VibrationProvider>().vibrateError();
         controller?.pauseCamera();
         Navigator.of(context).pop();
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                content: const Row(
-                  children: [
-                    Icon(Icons.error, size: 15, color: Colors.white),
-                    SizedBox(width: 10),
-                    Text(
-                      'No camera permission!',
-                      style: TextStyle(
-                        fontSize: 18,
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-                duration: const Duration(milliseconds: 3000),
-                padding: const EdgeInsets.all(5.0),
-                margin: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                behavior: SnackBarBehavior.floating,
-                dismissDirection: DismissDirection.vertical,
-                backgroundColor: const Color.fromARGB(255, 237, 67, 55),
-              )
-          );
+          showCustomSnackBar(context, 'No camera permission!', false);
           setState(() {
             _permissionDeniedShown = true;
           });
-          if (mounted) {
-          }
-        } else {}
-      } else {}
-    } else {
-      if (_permissionDeniedShown) {
-        if (mounted) {
-          setState(() {
-            _permissionDeniedShown = false;
-          });
-        } else {
-
         }
-      } else {
-
       }
+    } else if (_permissionDeniedShown && mounted) {
+      setState(() {
+        _permissionDeniedShown = false;
+      });
     }
   }
 

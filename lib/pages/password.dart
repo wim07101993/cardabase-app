@@ -1,8 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:cardabase/theme/theme.dart';
+import 'package:cardabase/util/vibration_provider.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bounceable/flutter_bounceable.dart';
-import 'package:hive_flutter/hive_flutter.dart';
+import 'package:get_it/get_it.dart';
+import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:password_strength_checker/password_strength_checker.dart';
-import '../util/vibration_provider.dart';
+
+import '../util/widgets/cdb_app_bar.dart';
+import '../util/widgets/custom_snack_bar.dart';
 
 class PasswordScreen extends StatefulWidget {
   const PasswordScreen({super.key});
@@ -12,7 +18,6 @@ class PasswordScreen extends StatefulWidget {
 }
 
 class _PasswordScreenState extends State<PasswordScreen> {
-
   final passwordbox = Hive.box('password');
 
   bool hidePassword = true;
@@ -21,346 +26,369 @@ class _PasswordScreenState extends State<PasswordScreen> {
   TextEditingController password = TextEditingController();
   TextEditingController confirmPassword = TextEditingController();
   TextEditingController resetPassword = TextEditingController();
+  final usernameController = TextEditingController(text: 'Cardabase App');
 
-  void setPasswordFunc() {
+  @override
+  void dispose() {
+    password.dispose();
+    confirmPassword.dispose();
+    resetPassword.dispose();
+    usernameController.dispose();
+    super.dispose();
+  }
+
+  void setPasswordFunc(ThemeData theme) {
     if (password.text.isNotEmpty && confirmPassword.text.isNotEmpty) {
       if (password.text == confirmPassword.text) {
         passwordbox.put('PW', password.text);
+
+        FocusScope.of(context).unfocus();
+        TextInput.finishAutofillContext(shouldSave: true);
+
         setState(() {
           password.text = '';
           confirmPassword.text = '';
           hidePassword = true;
           hideConfirmPassword = true;
         });
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10)
-              )  ,
-              content: Row(
-                children: [
-                  Icon(Icons.check, size: 15, color: Colors.white,),
-                  SizedBox(width: 10,),
-                  Text('Success!', style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontSize: 18, color: Colors.white, fontWeight: FontWeight.bold)),
-                ],
-              ),
-              duration: const Duration(milliseconds: 3000),
-              padding: const EdgeInsets.all(5.0),
-              margin: const EdgeInsets.fromLTRB(20, 0, 20, 30),
-              behavior: SnackBarBehavior.floating,
-              dismissDirection: DismissDirection.vertical,
-              backgroundColor: const Color.fromARGB(255, 92, 184, 92),
-            ));
+
+        showCustomSnackBar(context, 'Password created successfully!', true);
       } else {
-        VibrationProvider.vibrateSuccess();
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10)
-              )  ,
-              content: Row(
-                children: [
-                  Icon(Icons.error, size: 15, color: Colors.white,),
-                  SizedBox(width: 10,),
-                  Text('Passwords does not match!', style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontSize: 18, color: Colors.white, fontWeight: FontWeight.bold)),
-                ],
-              ),
-              duration: const Duration(milliseconds: 3000),
-              padding: const EdgeInsets.all(5.0),
-              margin: const EdgeInsets.fromLTRB(20, 0, 20, 30),
-              behavior: SnackBarBehavior.floating,
-              dismissDirection: DismissDirection.vertical,
-              backgroundColor: const Color.fromARGB(255, 237, 67, 55),
-            ));
+        GetIt.I<VibrationProvider>().vibrateError();
+        showCustomSnackBar(context, 'Passwords do not match!', false);
       }
     } else {
-      VibrationProvider.vibrateSuccess();
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10)
-            )  ,
-            content: Row(
-              children: [
-                Icon(Icons.error, size: 15, color: Colors.white,),
-                SizedBox(width: 10,),
-                Text('Password cannot be empty!', style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontSize: 18, color: Colors.white, fontWeight: FontWeight.bold)),
-              ],
-            ),
-            duration: const Duration(milliseconds: 3000),
-            padding: const EdgeInsets.all(5.0),
-            margin: const EdgeInsets.fromLTRB(20, 0, 20, 30),
-            behavior: SnackBarBehavior.floating,
-            dismissDirection: DismissDirection.vertical,
-            backgroundColor: const Color.fromARGB(255, 237, 67, 55),
-          ));
+      GetIt.I<VibrationProvider>().vibrateError();
+      showCustomSnackBar(context, 'Password cannot be empty!', false);
     }
   }
 
-  void resetPasswordFunc() {
+  void resetPasswordFunc(ThemeData theme) {
     if (resetPassword.text == passwordbox.get('PW')) {
+      passwordbox.clear();
+
+      FocusScope.of(context).unfocus();
+      TextInput.finishAutofillContext(shouldSave: true);
+
       setState(() {
-        passwordbox.clear();
         password.text = '';
         hidePassword = true;
         resetPassword.text = '';
       });
-      Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10)
-            )  ,
-            content: Row(
-              children: [
-                Icon(Icons.check, size: 15, color: Colors.white,),
-                SizedBox(width: 10,),
-                Text('Success!', style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontSize: 18, color: Colors.white, fontWeight: FontWeight.bold)),
-              ],
-            ),
-            duration: const Duration(milliseconds: 3000),
-            padding: const EdgeInsets.all(5.0),
-            margin: const EdgeInsets.fromLTRB(20, 0, 20, 30),
-            behavior: SnackBarBehavior.floating,
-            dismissDirection: DismissDirection.vertical,
-            backgroundColor: const Color.fromARGB(255, 92, 184, 92),
-          ));
+
+      showCustomSnackBar(context, 'Password reset successfully!', true);
     } else {
-      VibrationProvider.vibrateSuccess();
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10)
-            )  ,
-            content: Row(
-              children: [
-                Icon(Icons.error, size: 15, color: Colors.white,),
-                SizedBox(width: 10,),
-                Text('Incorrect password!', style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontSize: 18, color: Colors.white, fontWeight: FontWeight.bold)),
-              ],
-            ),
-            duration: const Duration(milliseconds: 3000),
-            padding: const EdgeInsets.all(5.0),
-            margin: const EdgeInsets.fromLTRB(20, 0, 20, 30),
-            behavior: SnackBarBehavior.floating,
-            dismissDirection: DismissDirection.vertical,
-            backgroundColor: const Color.fromARGB(255, 237, 67, 55),
-          ));
+      GetIt.I<VibrationProvider>().vibrateError();
+      showCustomSnackBar(context, 'Incorrect password!', false);
     }
   }
 
   void showPasswordFunc() {
-    if (hidePassword == false) {
-      setState(() {
-        hidePassword = true;
-      });
-    } else {
-      setState(() {
-        hidePassword = false;
-      });
-    }
+    setState(() {
+      hidePassword = !hidePassword;
+    });
   }
 
   void showConfirmPasswordFunc() {
-    if (hideConfirmPassword == false) {
-      setState(() {
-        hideConfirmPassword = true;
-      });
-    } else {
-      setState(() {
-        hideConfirmPassword = false;
-      });
-    }
+    setState(() {
+      hideConfirmPassword = !hideConfirmPassword;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-
+    final theme = Theme.of(context);
     final passNotifier = ValueNotifier<PasswordStrength?>(null);
 
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,// - BACKGROUND COLOR (DEFAULT)
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        actions: [
-          IconButton(icon: Icon(Icons.arrow_back_ios_new, color: Theme.of(context).colorScheme.secondary,), onPressed: () {
-            Navigator.pop(context);
-          },),
-        ],
-        title: Text(
-            'Password',
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              fontSize: 17,
-              fontWeight: FontWeight.w900,
-              fontFamily: 'xirod',
-              letterSpacing: 5,
-              color: Theme.of(context).colorScheme.tertiary,
-            )
-        ),
-        centerTitle: true,
-        elevation: 0.0,
-        backgroundColor: Theme.of(context).colorScheme.surface,
+      extendBodyBehindAppBar: true,
+      backgroundColor: theme.colorScheme.surface,
+      appBar: CdbAppBar(
+        title: 'Password',
+        onBackPressed: () => Navigator.pop(context),
       ),
-      body: passwordbox.isEmpty == true
-      // NO PWD
-        ? Container(
+      body: ValueListenableBuilder(
+        valueListenable: passwordbox.listenable(),
+        builder: (context, box, _) {
+          final hasPassword = box.containsKey('PW') &&
+              box.get('PW') is String &&
+              (box.get('PW') as String).isNotEmpty;
+
+          final topPadding =
+              MediaQuery.of(context).padding.top + kToolbarHeight + 10;
+
+          return AutofillGroup(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(20, topPadding, 20, 30),
+              child: !hasPassword
+                  ? _buildCreatePasswordContent(theme, passNotifier)
+                  : _buildManagePasswordContent(theme),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildCreatePasswordContent(
+    ThemeData theme,
+    ValueNotifier<PasswordStrength?> passNotifier,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Offstage(
+          child: TextField(
+            controller: usernameController,
+            autofillHints: const [AutofillHints.username],
+          ),
+        ),
+        Center(
+          child: Container(
             padding: const EdgeInsets.all(20),
-            child: ListView(
-                children: [
-                  Text('CREATE A PASSWORD', style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 20,
-                    color: Theme.of(context).colorScheme.inverseSurface,
-                  ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 10,),
-                  Text('Give your cards a password. Once you have set it up, you may use that password to safeguard your cards.', style: Theme.of(context).textTheme.bodyLarge?.copyWith( //cardTypeText
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                      color: Theme.of(context).colorScheme.inverseSurface,
-                    ),
-                    textAlign: TextAlign.justify,
-                  ),
-                  const SizedBox(height: 20,),
-                  TextFormField(
-                    controller: password,
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(width: 2.0)),
-                      focusColor: Theme.of(context).colorScheme.primary,
-                      enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 1.0), borderRadius: BorderRadius.circular(10)),
-                      labelText: 'Password',
-                      labelStyle: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Theme.of(context).colorScheme.secondary),
-                      prefixIcon: Icon(Icons.password, color: Theme.of(context).colorScheme.secondary),
-                      suffixIcon: IconButton(icon: Icon(hidePassword ? Icons.visibility_off : Icons.visibility, color: Theme.of(context).colorScheme.secondary), onPressed: showPasswordFunc),
-                    ),
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Theme.of(context).colorScheme.tertiary, fontWeight: FontWeight.bold),
-                    keyboardType: TextInputType.visiblePassword,
-                    obscureText: hidePassword,
-                    onChanged: (value) {
-                      passNotifier.value = PasswordStrength.calculate(text: value);
-                    },
-                  ),
-                  const SizedBox(height: 20,),
-                  TextFormField(
-                    controller: confirmPassword,
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(width: 2.0)),
-                      focusColor: Theme.of(context).colorScheme.primary,
-                      enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 1.0), borderRadius: BorderRadius.circular(10)),
-                      labelText: 'Password again',
-                      labelStyle: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Theme.of(context).colorScheme.secondary,),
-                      prefixIcon: Icon(Icons.password, color: Theme.of(context).colorScheme.secondary),
-                      suffixIcon: IconButton(icon: Icon(hideConfirmPassword ? Icons.visibility_off : Icons.visibility, color: Theme.of(context).colorScheme.secondary), onPressed: showConfirmPasswordFunc),
-                    ),
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Theme.of(context).colorScheme.inverseSurface, fontWeight: FontWeight.bold),
-                    keyboardType: TextInputType.visiblePassword,
-                    obscureText: hideConfirmPassword,
-                  ),
-                  const SizedBox(height: 20,),
-                  PasswordStrengthChecker(
-                    strength: passNotifier,
-                    configuration: PasswordStrengthCheckerConfiguration(
-                      borderColor: Theme.of(context).colorScheme.tertiary,
-                      inactiveBorderColor: Theme.of(context).colorScheme.tertiary,
-                      borderWidth: 1,
-                      statusWidgetAlignment: MainAxisAlignment.center
-                    ),
-                  ),
-                  const SizedBox(height: 20,),
-                  Bounceable(
-                    onTap: () {},
-                    child: SizedBox(
-                      height: 70,
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.all(15),
-                          side: BorderSide(color: Theme.of(context).colorScheme.primary,),
-                          backgroundColor: Colors.transparent,
-                          elevation: 0.0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          minimumSize: const Size.fromHeight(100),
-                        ),
-                        onPressed: setPasswordFunc,
-                        child: Text('SET', style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: Theme.of(context).colorScheme.inverseSurface,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
+              shape: BoxShape.circle,
             ),
-          )
-      //PWD
-        : Container(
-        padding: const EdgeInsets.all(20),
-        child: ListView(
-          children: [
-            Text('RESET PASSWORD', style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              fontWeight: FontWeight.bold,
-              fontSize: 20,
-              color: Theme.of(context).colorScheme.inverseSurface,
+            child: Icon(
+              Icons.lock_reset,
+              size: 56,
+              color: theme.colorScheme.primary,
             ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 10,),
-            Text('If you wish to change your password or stop using it, you may do so here.', style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              fontWeight: FontWeight.bold,
-              fontSize: 15,
-              color: Theme.of(context).colorScheme.inverseSurface,
-            ),
-              textAlign: TextAlign.justify,
-            ),
-            const SizedBox(height: 20,),
-            TextFormField(
-              controller: resetPassword,
-              decoration: InputDecoration(
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(width: 2.0)),
-                focusColor: Theme.of(context).colorScheme.primary,
-                enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 1.0), borderRadius: BorderRadius.circular(10)),
-                labelText: 'Password',
-                labelStyle: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Theme.of(context).colorScheme.inverseSurface),
-                prefixIcon: Icon(Icons.password, color: Theme.of(context).colorScheme.secondary),
-                suffixIcon: IconButton(icon: Icon(hidePassword ? Icons.visibility_off : Icons.visibility, color: Theme.of(context).colorScheme.secondary), onPressed: showPasswordFunc),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Set Up App Password',
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: theme.colorScheme.primary,
+          ),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Give your cards a password. Once set up, you may use it to safeguard your cards.',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 24),
+        TextFormField(
+          controller: password,
+          autofillHints: const [AutofillHints.newPassword],
+          decoration: InputDecoration(
+            labelText: 'New Password',
+            prefixIcon: const Icon(Icons.lock_outline),
+            suffixIcon: IconButton(
+              icon: Icon(
+                hidePassword ? Icons.visibility_off : Icons.visibility,
+                color: theme.colorScheme.secondary,
               ),
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Theme.of(context).colorScheme.inverseSurface, fontWeight: FontWeight.bold),
-              keyboardType: TextInputType.visiblePassword,
-              obscureText: hidePassword,
+              onPressed: showPasswordFunc,
             ),
-            const SizedBox(height: 20,),
-            Bounceable(
-              onTap: () {},
-              child: SizedBox(
-                height: 70,
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.all(15),
-                    side: BorderSide(color: Theme.of(context).colorScheme.primary,),
-                    backgroundColor: Colors.transparent,
-                    elevation: 0.0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    minimumSize: const Size.fromHeight(100),
-                  ),
-                  onPressed: resetPasswordFunc,
-                  child: Text('RESET', style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: Theme.of(context).colorScheme.inverseSurface,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  ),
+          ),
+          style: theme.inputTextStyle,
+          keyboardType: TextInputType.visiblePassword,
+          obscureText: hidePassword,
+          onChanged: (value) {
+            passNotifier.value = PasswordStrength.calculate(text: value);
+          },
+        ),
+        const SizedBox(height: 16),
+        TextFormField(
+          controller: confirmPassword,
+          autofillHints: const [AutofillHints.newPassword],
+          decoration: InputDecoration(
+            labelText: 'Confirm Password',
+            prefixIcon: const Icon(Icons.check_circle_outline),
+            suffixIcon: IconButton(
+              icon: Icon(
+                hideConfirmPassword ? Icons.visibility_off : Icons.visibility,
+                color: theme.colorScheme.secondary,
+              ),
+              onPressed: showConfirmPasswordFunc,
+            ),
+          ),
+          style: theme.inputTextStyle,
+          keyboardType: TextInputType.visiblePassword,
+          obscureText: hideConfirmPassword,
+        ),
+        const SizedBox(height: 16),
+        PasswordStrengthChecker(
+          strength: passNotifier,
+          configuration: PasswordStrengthCheckerConfiguration(
+            borderColor: theme.colorScheme.tertiary,
+            inactiveBorderColor: theme.colorScheme.tertiary,
+            borderWidth: 1,
+            statusWidgetAlignment: AlignmentDirectional.centerStart,
+          ),
+        ),
+        const SizedBox(height: 24),
+        Bounceable(
+          onTap: () {},
+          child: SizedBox(
+            height: 56,
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                side: BorderSide(color: theme.colorScheme.primary, width: 2),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              onPressed: () => setPasswordFunc(theme),
+              child: Text(
+                'Set password',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: theme.colorScheme.primary,
                 ),
               ),
             ),
-          ],
+          ),
         ),
-      )
+      ],
+    );
+  }
 
+  Widget _buildManagePasswordContent(ThemeData theme) {
+    final useBiometric = passwordbox.get('use_biometric', defaultValue: false);
+    final lockApp = passwordbox.get('lock_app', defaultValue: false);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Offstage(
+          child: TextField(
+            controller: usernameController,
+            autofillHints: const [AutofillHints.username],
+          ),
+        ),
+        Center(
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.green.withValues(alpha: 0.15),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.shield_outlined,
+              size: 56,
+              color: Colors.green,
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Password Protection Active',
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: theme.colorScheme.primary,
+          ),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Your cards are secured. You can configure security options or reset your password below.',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 24),
+        Card(
+          elevation: 0,
+          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(
+              color: theme.colorScheme.primary.withValues(alpha: 0.3),
+              width: 1,
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Column(
+              children: [
+                CheckboxListTile(
+                  title: Text(
+                    'Use biometric authentication',
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  subtitle: const Text('Unlock using fingerprint or face'),
+                  value: useBiometric,
+                  onChanged: (value) {
+                    passwordbox.put('use_biometric', value);
+                  },
+                  activeColor: theme.colorScheme.primary,
+                  checkColor: theme.colorScheme.onPrimary,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                ),
+                const Divider(height: 1),
+                CheckboxListTile(
+                  title: Text(
+                    'Lock app on startup',
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  subtitle: const Text('Require password when launching app'),
+                  value: lockApp,
+                  onChanged: (value) {
+                    passwordbox.put('lock_app', value);
+                  },
+                  activeColor: theme.colorScheme.primary,
+                  checkColor: theme.colorScheme.onPrimary,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 28),
+        Text(
+          'RESET PASSWORD',
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: theme.colorScheme.primary,
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextFormField(
+          controller: resetPassword,
+          autofillHints: const [AutofillHints.password],
+          decoration: InputDecoration(
+            labelText: 'Current Password',
+            prefixIcon: const Icon(Icons.lock_outline),
+            suffixIcon: IconButton(
+              icon: Icon(
+                hidePassword ? Icons.visibility_off : Icons.visibility,
+                color: theme.colorScheme.secondary,
+              ),
+              onPressed: showPasswordFunc,
+            ),
+          ),
+          style: theme.inputTextStyle,
+          keyboardType: TextInputType.visiblePassword,
+          obscureText: hidePassword,
+        ),
+        const SizedBox(height: 16),
+        Bounceable(
+          onTap: () {},
+          child: SizedBox(
+            height: 56,
+            child: OutlinedButton(
+              style: theme.destructiveOutlinedButtonStyle,
+              onPressed: () => resetPasswordFunc(theme),
+              child: const Text('Reset password'),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
