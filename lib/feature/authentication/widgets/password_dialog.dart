@@ -7,6 +7,7 @@ import 'package:flutter_bounceable/flutter_bounceable.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:local_auth/local_auth.dart';
+import 'package:cardabase/util/platform_support.dart';
 
 class PasswordDialog extends StatefulWidget {
   const PasswordDialog({super.key});
@@ -64,7 +65,7 @@ class _PasswordDialogState extends State<PasswordDialog> {
 
   Future<void> _checkBiometric() async {
     final useBiometric =
-        _passwordBox.get('use_biometric', defaultValue: false);
+        supportsBiometrics && _passwordBox.get('use_biometric', defaultValue: false);
     if (useBiometric) {
       final didAuth = await _authenticateWithBiometrics();
       if (didAuth && mounted) {
@@ -106,7 +107,7 @@ class _PasswordDialogState extends State<PasswordDialog> {
             ),
             PasswordFormField(
               controller: _password,
-              suffixIcon: _passwordBox.get('use_biometric', defaultValue: false)
+              suffixIcon: supportsBiometrics && _passwordBox.get('use_biometric', defaultValue: false)
                   ? IconButton(
                       onPressed: _checkBiometric,
                       icon: Icon(

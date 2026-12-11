@@ -26,7 +26,8 @@ class ExternalStorageUnavailableException
 }
 
 /// Resolves the configured export path against the active user's public
-/// external storage root. Non-Android builds use the documents directory.
+/// external storage root on Android, and against the home directory on Linux,
+/// so the same relative path (e.g. from an imported backup) works on both.
 Future<Directory> resolveExportDirectory(
   String directoryPath, {
   bool? isAndroid,
@@ -52,7 +53,8 @@ Future<Directory> resolveExportDirectory(
     }
     root = path;
   } else {
-    root = (await getApplicationDocumentsDirectory()).path;
+    root = Platform.environment['HOME'] ??
+        (await getApplicationDocumentsDirectory()).path;
   }
 
   return Directory(exportDirectoryPath(root, directoryPath));

@@ -6,6 +6,7 @@ import 'package:flutter_bounceable/flutter_bounceable.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:password_strength_checker/password_strength_checker.dart';
+import 'package:cardabase/util/platform_support.dart';
 
 import '../util/widgets/cdb_app_bar.dart';
 import '../util/widgets/custom_snack_bar.dart';
@@ -254,7 +255,7 @@ class _PasswordScreenState extends State<PasswordScreen> {
   }
 
   Widget _buildManagePasswordContent(ThemeData theme) {
-    final useBiometric = passwordbox.get('use_biometric', defaultValue: false);
+    final useBiometric = supportsBiometrics && passwordbox.get('use_biometric', defaultValue: false);
     final lockApp = passwordbox.get('lock_app', defaultValue: false);
 
     return Column(
@@ -312,6 +313,7 @@ class _PasswordScreenState extends State<PasswordScreen> {
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Column(
               children: [
+                if (supportsBiometrics) ...[
                 CheckboxListTile(
                   title: Text(
                     'Use biometric authentication',
@@ -329,6 +331,7 @@ class _PasswordScreenState extends State<PasswordScreen> {
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                 ),
                 const Divider(height: 1),
+                ],
                 CheckboxListTile(
                   title: Text(
                     'Lock app on startup',

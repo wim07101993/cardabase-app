@@ -16,6 +16,7 @@ import 'package:image/image.dart' as img;
 import 'package:path/path.dart' show join;
 import 'package:path_provider/path_provider.dart';
 
+import 'app_data_directory.dart';
 import 'expressive_loading_indicator.dart';
 
 /// Aspect ratio of the output picture (ID-1 card: 85.60 mm x 53.98 mm).
@@ -237,13 +238,13 @@ class _CardCropScreenState extends State<CardCropScreen> {
     // permanent storage. Temp files are only used to prepare the source photo.
     late final String outPath;
     try {
-      final documents = (await getApplicationDocumentsDirectory()).path;
+      final dataDirectory = (await appDataDirectory()).path;
       outPath = join(
-        documents,
+        dataDirectory,
         'card_${DateTime.now().microsecondsSinceEpoch}.png',
       );
     } catch (e, stack) {
-      debugPrint('Could not resolve documents directory: $e\n$stack');
+      debugPrint('Could not resolve the app data directory: $e\n$stack');
       _showCropError();
       return;
     }

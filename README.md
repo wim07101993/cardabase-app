@@ -122,6 +122,17 @@ Used versions:
 
 Note: Java and Gradle versions must be compatible with each other. [See this Compatibility Matrix](https://docs.gradle.org/current/userguide/compatibility.html).
 
+### Linux
+1. Install the GTK and GStreamer development packages (GStreamer is used for the webcam):
+   - Debian/Ubuntu: `sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-plugins-good`
+   - Fedora: `sudo dnf install clang cmake ninja-build gtk3-devel gstreamer1-devel gstreamer1-plugins-base-devel gstreamer1-plugins-good`
+   - Arch: `sudo pacman -S clang cmake ninja pkgconf gtk3 gstreamer gst-plugins-base gst-plugins-good`
+2. `flutter build linux --release`. The app is in `build/linux/x64/release/bundle/`; run `./cardabase` from there.
+
+To add it to your app launcher, install `linux/packaging/com.georgeyt9769.cardabase.desktop` into `~/.local/share/applications/` (point `Exec=` at the bundle's `cardabase`) and `linux/packaging/com.georgeyt9769.cardabase.png` into `~/.local/share/icons/hicolor/256x256/apps/`.
+
+On Linux the cards are stored in `~/.local/share/com.georgeyt9769.cardabase/`, and exports are saved relative to your home directory (by default in `~/Download/Cardabase`). Importing a backup uses the file chooser of the XDG desktop portal. Fingerprint unlock, screen brightness, vibration, home screen widgets and quick actions are Android only.
+
 You may need to:
 - Specify JAVA_HOME in gradle.properties = `android/gradle.properties`, add a line `org.gradle.java.home="C:\\path\\to\\the\\jdk"`, where you have to specify your path, (<- in case of multiple/no versions or JAVA_HOME environment variable not specified)
 - Change Gradle version in gradle-wrapper.properties = `android\gradle\wrapper\gradle-wrapper.properties`, last line "distributionUrl" (change the "X.X" or "X.X.X" number). (<- in case of different Gradle installation)

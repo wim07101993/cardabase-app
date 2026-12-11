@@ -74,11 +74,10 @@ class _ImportDialogState extends State<ImportDialog> {
       allowedExtensions: ['cdb', 'zip'],
     );
 
-    if (result.single.path == null) {
-      return;
-    }
+    // Empty when the user closed the dialog without choosing a file.
+    final path = result.singleOrNull?.path;
+    if (path == null) return;
 
-    final path = result.single.path!;
     if (!path.toLowerCase().endsWith('.cdb') &&
         !path.toLowerCase().endsWith('.zip')) {
       GetIt.I<VibrationProvider>().vibrateError();

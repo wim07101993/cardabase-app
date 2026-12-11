@@ -21,6 +21,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:get_it/get_it.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:cardabase/util/platform_support.dart';
 
 import '../../cards/import_export/export_cards.dart';
 
@@ -180,8 +181,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 _extraDarkSetting(theme),
                 _backButtonSwitch(theme),
                 _advancedTextures(theme),
-                _autoBrightnessSettingsButton(theme),
-                _vibrationSettingsButton(theme),
+                if (supportsScreenBrightness)
+                  _autoBrightnessSettingsButton(theme),
+                if (supportsHaptics) _vibrationSettingsButton(theme),
                 _fontSettingsButton(theme),
                 _effectsButton(theme),
                 _cameraQualityButton(theme),

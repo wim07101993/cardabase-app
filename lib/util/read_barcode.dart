@@ -1,16 +1,19 @@
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:cardabase/util/camera_barcode_scanner.dart';
+import 'package:cardabase/util/decode_barcode.dart';
+import 'package:cardabase/util/platform_support.dart';
 import 'package:cardabase/util/vibration_provider.dart';
 import 'package:cardabase/util/widgets/blur_wrapper.dart';
 import 'package:cardabase/util/widgets/custom_snack_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
-import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:qr_code_scanner_plus/qr_code_scanner_plus.dart';
-import 'package:zxing2/qrcode.dart';
+import 'package:zxing_lib/zxing.dart' show Result;
 
 import '../feature/settings/get_it.dart';
 import '../feature/settings/model.dart';
@@ -27,6 +30,10 @@ class _QRBarReaderState extends State<QRBarReader> {
   QRViewController? controller;
   final GlobalKey qrKey = GlobalKey(debugLabel: 'QR');
   bool _isFlashOn = false;
+
+  /// Which camera [CameraBarcodeScanner] uses, where there is no native
+  /// scanner to flip.
+  int _cameraIndex = 0;
 
   bool _permissionDeniedShown = false;
 
@@ -132,35 +139,40 @@ class _QRBarReaderState extends State<QRBarReader> {
                           size: 30,
                         ),
                         onPressed: () async {
+                          if (!hasNativeBarcodeScanner) {
+                            setState(() => _cameraIndex++);
+                            return;
+                          }
                           await controller?.flipCamera();
                           if (mounted) setState(() {});
                         },
                       ),
                     ),
-                    Container(
-                      margin: const EdgeInsets.all(10),
-                      child: IconButton(
-                        style: ButtonStyle(
-                          iconSize: const WidgetStatePropertyAll(30),
-                          iconColor: WidgetStatePropertyAll(
-                            theme.colorScheme.inverseSurface,
+                    if (supportsTorch)
+                      Container(
+                        margin: const EdgeInsets.all(10),
+                        child: IconButton(
+                          style: ButtonStyle(
+                            iconSize: const WidgetStatePropertyAll(30),
+                            iconColor: WidgetStatePropertyAll(
+                              theme.colorScheme.inverseSurface,
+                            ),
                           ),
+                          icon: Icon(
+                            _isFlashOn
+                                ? Icons.flash_on
+                                : Icons.flash_off,
+                            size: 30,
+                          ),
+                          onPressed: () async {
+                            await controller?.toggleFlash();
+                            setState(() {
+                              _isFlashOn = !_isFlashOn;
+                            });
+                            if (mounted) setState(() {});
+                          },
                         ),
-                        icon: Icon(
-                          _isFlashOn
-                              ? Icons.flash_on
-                              : Icons.flash_off,
-                          size: 30,
-                        ),
-                        onPressed: () async {
-                          await controller?.toggleFlash();
-                          setState(() {
-                            _isFlashOn = !_isFlashOn;
-                          });
-                          if (mounted) setState(() {});
-                        },
                       ),
-                    ),
                     Container(
                       margin: const EdgeInsets.all(10),
                       child: IconButton(
@@ -192,6 +204,16 @@ class _QRBarReaderState extends State<QRBarReader> {
             MediaQuery.of(context).size.height < 400)
         ? 250.0
         : 400.0;
+    if (!hasNativeBarcodeScanner) {
+      return CameraBarcodeScanner(
+        cameraIndex: _cameraIndex,
+        scanAreaSize: scanArea,
+        onDetected: (result) => Navigator.pop(context, {
+          'code': result.text,
+          'format': result.barcodeFormat.toString(),
+        }),
+      );
+    }
     return QRView(
       key: qrKey,
       onQRViewCreated: _onQRViewCreated,
@@ -232,53 +254,34 @@ class _QRBarReaderState extends State<QRBarReader> {
     });
   }
 
-  Future<String?> decodeImage(Uint8List bytes) async {
-    try {
-      final image = img.decodeImage(Uint8List.fromList(bytes));
-      if (image != null) {
-        final LuminanceSource source = RGBLuminanceSource(
-          image.width,
-          image.height,
-          image
-              .convert(numChannels: 4)
-              .getBytes(order: img.ChannelOrder.abgr)
-              .buffer
-              .asInt32List(),
-        );
-
-        final bitmap = BinaryBitmap(GlobalHistogramBinarizer(source));
-        final reader = QRCodeReader();
-        final result = reader.decode(bitmap);
-        return result.text;
-      } else {
-        return null;
-      }
-    } catch (e) {
-      return null;
-    }
-  }
-
   Future<void> _pickImage() async {
     final imageFile =
         await ImagePicker().pickImage(source: ImageSource.gallery);
     if (imageFile == null) return;
 
-    final bytes = await imageFile.readAsBytes();
-    final decodedResult = await decodeImage(bytes);
+    final result = await _findBarcodeInPicture(await imageFile.readAsBytes());
 
     if (!mounted) {
       return;
     }
 
-    if (decodedResult != null) {
+    if (result != null) {
       Navigator.pop(context, {
-        'code': decodedResult,
-        'format': 'QR_CODE',
+        'code': result.text,
+        'format': result.barcodeFormat.toString(),
       });
     } else {
       GetIt.I<VibrationProvider>().vibrateError();
-      showCustomSnackBar(context, 'Error', false);
+      showCustomSnackBar(context, 'No barcode found in this picture', false);
     }
+  }
+
+  /// Static, so the closure sent to the isolate cannot capture this state.
+  static Future<Result?> _findBarcodeInPicture(Uint8List encoded) {
+    return Isolate.run(() {
+      final image = LuminanceImage.fromEncoded(encoded);
+      return image == null ? null : decodeBarcode(image, tryHarder: true);
+    });
   }
 
   void _onPermissionSet(BuildContext context, QRViewController ctrl, bool p) {

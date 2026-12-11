@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:local_auth/local_auth.dart';
+import 'package:cardabase/util/platform_support.dart';
 
 class PasswordChallengeDialog extends StatefulWidget {
   const PasswordChallengeDialog({
@@ -62,7 +63,7 @@ class _PasswordChallengeDialogState extends State<PasswordChallengeDialog> {
   }
 
   Future<void> _checkBiometric() async {
-    final useBiometric = passwordBox.get('use_biometric', defaultValue: false);
+    final useBiometric = supportsBiometrics && passwordBox.get('use_biometric', defaultValue: false);
     if (useBiometric) {
       await Future.delayed(const Duration(milliseconds: 300));
       if (!mounted) return;
@@ -114,7 +115,7 @@ class _PasswordChallengeDialogState extends State<PasswordChallengeDialog> {
             ),
             PasswordFormField(
               controller: password,
-              suffixIcon: passwordBox.get('use_biometric', defaultValue: false)
+              suffixIcon: supportsBiometrics && passwordBox.get('use_biometric', defaultValue: false)
                   ? IconButton(
                       onPressed: _checkBiometric,
                       icon: Icon(

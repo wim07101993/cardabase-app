@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:cardabase/feature/cards/loyalty_card.dart';
 import 'package:cardabase/feature/settings/model.dart';
+import 'package:cardabase/util/app_data_directory.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 List<LoyaltyCard> deserializeLoyaltyCards(String input) {
   try {
@@ -80,7 +80,7 @@ Future<ZipImportResult> importDataFromZip(List<int> bytes) async {
       Settings.fromJsonMap(jsonDecode(settingsJson) as Map<String, dynamic>);
 
   // 3. Extract images
-  final appDocDir = await getApplicationDocumentsDirectory();
+  final appDocDir = await appDataDirectory();
   final cardsWithImages = <LoyaltyCard>[];
 
   for (final card in cardsList) {

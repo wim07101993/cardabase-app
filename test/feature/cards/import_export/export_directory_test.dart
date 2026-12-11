@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:cardabase/feature/cards/import_export/export_directory.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -81,6 +83,18 @@ void main() {
       await expectLater(
         resolveExportDirectory('Download/Cardabase', isAndroid: true),
         throwsA(isA<ExternalStorageUnavailableException>()),
+      );
+    });
+
+    test('resolves against the home directory off Android', () async {
+      final directory = await resolveExportDirectory(
+        'Download/Cardabase',
+        isAndroid: false,
+      );
+
+      expect(
+        directory.path,
+        '${Platform.environment['HOME']}/Download/Cardabase',
       );
     });
   });

@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bounceable/flutter_bounceable.dart';
 import 'package:get_it/get_it.dart';
 import 'package:screen_brightness/screen_brightness.dart';
+import 'package:cardabase/util/platform_support.dart';
 
 class CardDetailsPage extends StatefulWidget {
   const CardDetailsPage({
@@ -85,6 +86,7 @@ class _CardDetailsPageState extends State<CardDetailsPage> {
   }
 
   Future<void> _increaseBrightness() async {
+    if (!supportsScreenBrightness) return;
     _previousBrightness = await ScreenBrightness().system;
     await ScreenBrightness().setApplicationScreenBrightness(1.0);
   }

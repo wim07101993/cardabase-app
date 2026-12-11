@@ -95,7 +95,8 @@ class _EditCardFormState extends State<EditCardForm>
       'BarcodeFormat.upcA' => BarcodeType.CodeUPCA,
       'BarcodeFormat.upcE' => BarcodeType.CodeUPCE,
       'BarcodeFormat.codabar' => BarcodeType.Codabar,
-      'BarcodeFormat.qrcode' => BarcodeType.QrCode,
+      // qr_code_scanner_plus says `qrcode`, zxing_lib says `qrCode`.
+      'BarcodeFormat.qrcode' || 'BarcodeFormat.qrCode' => BarcodeType.QrCode,
       'BarcodeFormat.dataMatrix' => BarcodeType.DataMatrix,
       'BarcodeFormat.aztec' => BarcodeType.Aztec,
       'BarcodeFormat.pdf417' => BarcodeType.PDF417,

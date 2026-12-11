@@ -5,6 +5,7 @@ import 'package:archive/archive.dart';
 import 'package:cardabase/feature/cards/import_export/export_directory.dart';
 import 'package:cardabase/feature/cards/loyalty_card.dart';
 import 'package:cardabase/feature/settings/model.dart';
+import 'package:cardabase/util/platform_support.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:permission_handler/permission_handler.dart';
@@ -12,17 +13,13 @@ import 'package:permission_handler/permission_handler.dart';
 export 'export_directory.dart' show NoPermissionToExternalStorageException;
 
 Future<bool> _requestStoragePermission() async {
-  if (Platform.isAndroid) {
-    if (await Permission.manageExternalStorage.request().isGranted) {
-      return true;
-    } else if (await Permission.manageExternalStorage.isPermanentlyDenied) {
-      openAppSettings();
-      return false;
-    }
-  } else {
-    if (await Permission.storage.request().isGranted) {
-      return true;
-    }
+  if (!needsStoragePermission) {
+    return true;
+  }
+  if (await Permission.manageExternalStorage.request().isGranted) {
+    return true;
+  } else if (await Permission.manageExternalStorage.isPermanentlyDenied) {
+    openAppSettings();
   }
   return false;
 }

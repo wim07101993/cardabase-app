@@ -5,6 +5,7 @@ import 'dart:typed_data' as typed_data;
 import 'dart:ui' as ui;
 
 import 'package:camera/camera.dart';
+import 'package:camera_desktop/camera_desktop.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
@@ -13,11 +14,12 @@ import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:material_new_shapes/material_new_shapes.dart';
 import 'package:path/path.dart' show join;
-import 'package:path_provider/path_provider.dart';
 import 'package:screenshot/screenshot.dart';
 
 import '../feature/settings/get_it.dart';
 import '../feature/settings/model.dart';
+import 'app_data_directory.dart';
+import 'platform_support.dart';
 import 'card_cropper.dart';
 import 'expressive_loading_indicator.dart';
 import 'widgets/blur_wrapper.dart';
@@ -75,6 +77,10 @@ class _CameraControllerScreenState extends State<CameraControllerScreen>
   CameraController? _cameraController;
   List<CameraDescription>? _cameras;
   Future<void>? _initializeControllerFuture;
+
+  /// There is no camera to open (e.g. a desktop without a webcam), so the
+  /// gallery is the only way to get a picture.
+  bool _noCameraFound = false;
   XFile? _capturedImageFile;
   Color? _canvasColor;
   double _brightness = 0.0;
@@ -137,8 +143,17 @@ class _CameraControllerScreenState extends State<CameraControllerScreen>
 
   Future<void> _initializeCamera() async {
     if (_cameraController != null) return;
-    _cameras ??= await availableCameras();
+    try {
+      _cameras ??= await availableCameras();
+    } on CameraException catch (e) {
+      debugPrint('Could not list the cameras: ${e.code} ${e.description}');
+    }
     if (_cameras == null || _cameras!.isEmpty) {
+      if (!mounted) return;
+      setState(() {
+        _noCameraFound = true;
+        _initializeControllerFuture = Future<void>.value();
+      });
       return;
     }
     // Default (Settings > Camera quality) is ultraHigh = 2160p (~8 MP). With `high` (720p) a card
@@ -159,7 +174,17 @@ class _CameraControllerScreenState extends State<CameraControllerScreen>
     final init = controller.initialize();
     _initializeControllerFuture = init;
     // Not awaited: the preview shows up exactly as fast as before.
-    init.then((_) => _focusOnCardFrame(controller), onError: (_) {
+    init.then((_) async {
+      if (cameraMirrorsPhotos) {
+        // A mirrored card photo has its text the wrong way round.
+        try {
+          await CameraDesktopPlugin().setMirror(controller.cameraId, false);
+        } on PlatformException catch (e) {
+          debugPrint('Could not turn off mirroring: ${e.message}');
+        }
+      }
+      await _focusOnCardFrame(controller);
+    }, onError: (_) {
       // e.g. camera permission denied: forget this controller so that the
       // next resume (or reopening the screen) can try again.
       if (_cameraController == controller) {
@@ -765,7 +790,7 @@ class _CameraControllerScreenState extends State<CameraControllerScreen>
       height: cropHeight,
     );
     final String path = join(
-      (await getApplicationDocumentsDirectory()).path,
+      (await appDataDirectory()).path,
       '${DateTime.now().millisecondsSinceEpoch}.png',
     );
     await File(path).writeAsBytes(img.encodePng(cropped));
@@ -837,10 +862,36 @@ class _CameraControllerScreenState extends State<CameraControllerScreen>
   }
 
   Widget _buildLiveCameraPreview() {
+    if (_noCameraFound) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            'No camera found. Choose a picture from the gallery instead.',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
+        ),
+      );
+    }
     if (_cameraController == null || !_cameraController!.value.isInitialized) {
       return const SizedBox.shrink();
     }
     final previewSize = _cameraController!.value.previewSize;
+    if (previewSize != null && !cameraSensorIsRotated) {
+      // `CameraPreview` assumes a portrait device here and would squash the
+      // picture into a portrait box.
+      return SizedBox.expand(
+        child: FittedBox(
+          fit: BoxFit.contain,
+          child: SizedBox(
+            width: previewSize.width,
+            height: previewSize.height,
+            child: _cameraController!.buildPreview(),
+          ),
+        ),
+      );
+    }
     if (previewSize != null) {
       return SizedBox.expand(
         child: FittedBox(
@@ -1537,33 +1588,34 @@ class _CameraControllerScreenState extends State<CameraControllerScreen>
                                 onPressed: _pickCanvasColorDialog,
                               ),
                             ),
-                            Container(
-                              margin: const EdgeInsets.all(2),
-                              child: IconButton(
-                                padding: const EdgeInsets.all(12),
-                                constraints: const BoxConstraints(
-                                  minWidth: 48,
-                                  minHeight: 48,
-                                ),
-                                style: ButtonStyle(
-                                  iconSize:
-                                  const WidgetStatePropertyAll(26),
-                                  iconColor: WidgetStatePropertyAll(
-                                    _isFlashOn
-                                        ? theme.colorScheme.primary
-                                        : theme.colorScheme.inverseSurface,
+                            if (supportsTorch)
+                              Container(
+                                margin: const EdgeInsets.all(2),
+                                child: IconButton(
+                                  padding: const EdgeInsets.all(12),
+                                  constraints: const BoxConstraints(
+                                    minWidth: 48,
+                                    minHeight: 48,
                                   ),
+                                  style: ButtonStyle(
+                                    iconSize:
+                                    const WidgetStatePropertyAll(26),
+                                    iconColor: WidgetStatePropertyAll(
+                                      _isFlashOn
+                                          ? theme.colorScheme.primary
+                                          : theme.colorScheme.inverseSurface,
+                                    ),
+                                  ),
+                                  icon: Icon(
+                                    _isFlashOn
+                                        ? Icons.flash_on
+                                        : Icons.flash_off,
+                                  ),
+                                  tooltip:
+                                  _isFlashOn ? 'Flash On' : 'Flash Off',
+                                  onPressed: _toggleFlash,
                                 ),
-                                icon: Icon(
-                                  _isFlashOn
-                                      ? Icons.flash_on
-                                      : Icons.flash_off,
-                                ),
-                                tooltip:
-                                _isFlashOn ? 'Flash On' : 'Flash Off',
-                                onPressed: _toggleFlash,
                               ),
-                            ),
                             Container(
                               margin: const EdgeInsets.all(2),
                               child: IconButton(

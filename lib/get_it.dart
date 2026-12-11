@@ -1,5 +1,6 @@
 import 'package:cardabase/feature/cards/barcode_type_type_adapter.dart';
 import 'package:cardabase/hive_registrar.g.dart';
+import 'package:cardabase/util/app_data_directory.dart';
 import 'package:cardabase/util/vibration_provider.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive_ce_flutter/adapters.dart';
@@ -10,7 +11,7 @@ extension GetItExtensions on GetIt {
     registerLazySingletonAsync<HiveInterface>(() async {
       // ignore: avoid_print
       print('registerHive: initializing Hive');
-      await Hive.initFlutter();
+      await Hive.initFlutter((await appDataDirectory()).path);
       Hive.registerAdapter(const BarcodeTypeAdapter());
       Hive.registerAdapters();
       // ignore: avoid_print

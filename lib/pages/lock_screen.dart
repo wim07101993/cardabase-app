@@ -9,6 +9,7 @@ import 'package:flutter_bounceable/flutter_bounceable.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:local_auth/local_auth.dart';
+import 'package:cardabase/util/platform_support.dart';
 
 class LockScreen extends StatefulWidget {
   const LockScreen({super.key});
@@ -87,7 +88,7 @@ class _LockScreenState extends State<LockScreen> {
     }
 
     final useBiometric =
-        _passwordBox.get('use_biometric', defaultValue: false);
+        supportsBiometrics && _passwordBox.get('use_biometric', defaultValue: false);
     if (!useBiometric) {
       return;
     }
@@ -125,7 +126,7 @@ class _LockScreenState extends State<LockScreen> {
 
   Future<void> _unlockWithBiometric() async {
     final useBiometric =
-        _passwordBox.get('use_biometric', defaultValue: false);
+        supportsBiometrics && _passwordBox.get('use_biometric', defaultValue: false);
     if (!useBiometric) {
       showCustomSnackBar(
         context,
@@ -145,7 +146,7 @@ class _LockScreenState extends State<LockScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final useBiometric =
-        _passwordBox.get('use_biometric', defaultValue: false);
+        supportsBiometrics && _passwordBox.get('use_biometric', defaultValue: false);
 
     return Scaffold(
       extendBodyBehindAppBar: true,

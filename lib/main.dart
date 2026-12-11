@@ -15,7 +15,7 @@ import 'package:cardabase/pages/info.dart';
 import 'package:cardabase/pages/lock_screen.dart';
 import 'package:cardabase/pages/welcome_screen.dart';
 import 'package:cardabase/theme/theme.dart';
-import 'package:flutter/foundation.dart';
+import 'package:cardabase/util/platform_support.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bounceable/flutter_bounceable.dart';
@@ -162,14 +162,6 @@ class Main extends StatefulWidget {
 class _MainState extends State<Main> {
   static const QuickActions quickActions = QuickActions();
 
-  /// Sharing intents and home screen quick actions only have an implementation
-  /// on Android and iOS. Calling them elsewhere (e.g. the desktop builds) only
-  /// throws [MissingPluginException]s.
-  static bool get _supportsMobileIntegrations =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
-
   String shortcut = 'nothing set';
   StreamSubscription? _intentDataStreamSubscription;
 
@@ -177,17 +169,19 @@ class _MainState extends State<Main> {
   void initState() {
     super.initState();
 
-    if (!_supportsMobileIntegrations) return;
+    if (supportsReceivingSharedFiles) {
+      _intentDataStreamSubscription =
+          ReceiveSharingIntent.instance.getMediaStream().listen((value) {
+        _handleSharedMedia(value);
+      });
 
-    _intentDataStreamSubscription =
-        ReceiveSharingIntent.instance.getMediaStream().listen((value) {
-      _handleSharedMedia(value);
-    });
+      ReceiveSharingIntent.instance.getInitialMedia().then((value) {
+        _handleSharedMedia(value);
+        ReceiveSharingIntent.instance.reset();
+      });
+    }
 
-    ReceiveSharingIntent.instance.getInitialMedia().then((value) {
-      _handleSharedMedia(value);
-      ReceiveSharingIntent.instance.reset();
-    });
+    if (!supportsQuickActions) return;
 
     quickActions.initialize((shortcutType) {
       if (navigatorKey.currentState != null &&
