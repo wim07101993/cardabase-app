@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Cardabase
+GenericName=Loyalty card wallet
+Comment=Lightweight digital wallet to securely scan, store, and manage loyalty cards offline.
+Exec=cardabase
+Icon=com.georgeyt9769.cardabase
+Terminal=false
+Categories=Utility;
+Keywords=loyalty;card;barcode;wallet;
+StartupWMClass=com.georgeyt9769.cardabase
