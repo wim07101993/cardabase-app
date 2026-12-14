@@ -6,7 +6,7 @@ import 'dart:ui' as ui;
 
 import 'package:camera/camera.dart';
 import 'package:camera_desktop/camera_desktop.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide MaterialShapes, RoundedPolygon;
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
